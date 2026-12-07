@@ -26,6 +26,9 @@ services:
     depends_on:
       mongodb:
         condition: service_healthy
+    environment:
+      # loopback is MCRIT's default since 1.17.0; MCRITweb and the published port reach it from outside
+      MCRIT_SERVER_BIND: "0.0.0.0:8000"
     volumes:
       - ./repositories/mcrit:/opt/mcrit/
       # mounted over the package config rather than assembled from config.default like the

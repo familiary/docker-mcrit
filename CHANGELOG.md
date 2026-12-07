@@ -21,6 +21,42 @@ deployment that means saying plainly what an operator has to *do*, which is what
 
 ## [Unreleased]
 
+## [2026-12-07] - MCRIT 1.17.0, MCRITweb 1.7.0
+
+MCRIT 1.17.0, with MCRITweb unchanged at 1.7.0. Thirty pull requests: hardened imports and requests,
+a server that listens on loopback by default, and matching reports without duplicate PicHash pairs.
+Matching scores and aggregation are unchanged at default configuration; per-function match lists
+drop the repeated matches of copies sharing a PicHash, so matching requests compute afresh once.
+MCRITweb 1.7.0's suite passes against the published MCRIT 1.17.0 wheel (2426 passed, 19 skipped)
+apart from three tests that list every job the backend can queue: the new
+`deleteOrphanedSampleBinaries` sweep has no display name in MCRITweb yet, so its jobs show under
+their method name.
+
+### Upgrading
+
+- **The server's listening address.** MCRIT binds `127.0.0.1:8000` by default from 1.17.0 on.
+  Both compose files now set `MCRIT_SERVER_BIND=0.0.0.0:8000` on `mcrit-server`, which MCRITweb and
+  the published port need. A deployment that starts `mcrit-server` some other way, or an override
+  file that replaces its `environment:`, needs the same variable, or MCRITweb loses the backend.
+- **`config/` regenerated** from MCRIT 1.17.0's stock configuration, keeping this deployment's three
+  deviations. New, all with defaults: `QUEUE_WORKER_JOB_TIMEOUT` (3600 s; the plain `mcrit worker`
+  only, the shipped `spawningworker` is unaffected), `QUEUE_TRANSIENT_JOB_RETENTION_SECONDS` (0,
+  off) and `STORAGE_BAND_DF_COUNT_SKIPS` (`True`). A `config.local/` copied from an earlier release
+  lacks them and keeps working on the defaults.
+- **The first start builds unique indexes** on `families.family_name` and `samples.sha256`, plus
+  two small ones (`samples.minhash_pending.smda_version`, the queue's `(payload.method,
+  finished_at)`); on a corpus of 11.7M functions that took 0.1 s. A database holding a family name or
+  a sha256 twice keeps the plain index and logs an ERROR naming them, at every start and, with
+  `spawningworker`, in every job. Merge or rename the families, delete all but one sample of each
+  sha256 (`DELETE /samples/{id}`), and the next start builds the index.
+- **Requests now refused or answered differently:** a cross compare of more than 1,000 samples and
+  imports MCRIT cannot store safely are answered with 400 and store nothing; unknown job, result and
+  sample ids answer 404 instead of 200 with `null`.
+- **Matching requests compute afresh once** (`RESULTS_VERSION` 4): a request that a finished job
+  from before the upgrade would have answered runs a new job instead of reusing that one. Results of
+  finished jobs stay viewable as they were.
+- `docs/TUNING.md` mirrors MCRIT 1.17.0's.
+
 ## [2026-11-09] - MCRIT 1.16.0, MCRITweb 1.7.0
 
 MCRITweb 1.7.0, with MCRIT unchanged at 1.16.0. Forty-eight pull requests since 1.6.0: ten security

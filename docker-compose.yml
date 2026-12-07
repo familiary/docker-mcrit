@@ -43,6 +43,10 @@ services:
     environment:
       # locks down the API; MCRITweb needs the same value as its server token, see the README
       MCRIT_AUTH_TOKEN: ${MCRIT_AUTH_TOKEN:-}
+      # MCRIT listens on loopback by default since 1.17.0; MCRITweb and the published port reach it
+      # from outside the container. Set here rather than as BIND in config/ so that a config.local
+      # copied from an earlier release cannot leave the server unreachable
+      MCRIT_SERVER_BIND: "0.0.0.0:8000"
     volumes:
       # assembled into the installed package's config directory at startup, defaults first, so a
       # deployment's own settings live in the untracked overlay and survive a pull
