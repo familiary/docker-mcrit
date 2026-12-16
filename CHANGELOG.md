@@ -21,6 +21,41 @@ deployment that means saying plainly what an operator has to *do*, which is what
 
 ## [Unreleased]
 
+## [2026-12-16] - MCRIT 1.17.0, MCRITweb 1.8.0
+
+MCRITweb 1.8.0, with MCRIT unchanged at 1.17.0. Lighter pages (HTML compressed, page-specific
+scripts, cut-down Bootstrap, icon fonts and jQuery UI), control flow graphs laid out in a worker and
+drawn above 500 blocks only when asked, a dark theme, a rerun button for contributors, logout that
+ends every session of the account, self-service account deletion, a Content Security Policy with
+per-request nonces, and where a sample's sha256 comes from on its page. The release notes are
+https://github.com/familiary/mcritweb/releases/tag/v1.8.0.
+
+### Upgrading
+
+- **Everyone logs in once more.** Logging out now ends every session of the account, and the
+  session cookie is renamed to `__Host-session` when it is sent over HTTPS, so every session from
+  before the upgrade ends on its next request.
+- **Two migrations run on MCRITweb's first start**, without anything to do: the `user` table gains
+  `session_generation` and `theme`. Back up `storage/mcritweb/` as a whole beforehand (the database
+  runs in WAL mode since 1.7.0, so copy it with its `-wal`/`-shm` files, or with MCRITweb stopped).
+- **HSTS, behind the TLS configuration.** MCRITweb 1.8.0 sends `Strict-Transport-Security` itself on
+  requests it recognises as HTTPS, and `nginx/mcritweb_ssl.conf` already adds the header, so
+  browsers would receive it twice. Set it once, in NGINX, by adding this to
+  `storage/mcritweb/config.py` next to `TRUSTED_PROXY_COUNT`:
+
+  ```python
+  STRICT_TRANSPORT_SECURITY = None
+  ```
+
+  The plain-HTTP configuration is unaffected: MCRITweb sends HSTS only over HTTPS.
+- **`TRUSTED_PROXY_COUNT` matters for more now.** MCRITweb recognises HTTPS from NGINX's
+  `X-Forwarded-Proto`, which it trusts only as far as `TRUSTED_PROXY_COUNT` says. Without it, the
+  `__Host-` cookie name, HSTS and Cross-Origin-Opener-Policy stay off.
+- **Do not add a Content-Security-Policy in NGINX.** MCRITweb sends one with a fresh nonce per
+  response; a second policy from a proxy would be combined with it and block the page's scripts.
+- Admins: the server page no longer shows the backend token; an empty field keeps it, and "Remove
+  Token" clears it.
+
 ## [2026-12-07] - MCRIT 1.17.0, MCRITweb 1.7.0
 
 MCRIT 1.17.0, with MCRITweb unchanged at 1.7.0. Thirty pull requests: hardened imports and requests,
