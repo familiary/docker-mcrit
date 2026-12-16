@@ -78,6 +78,9 @@ logins from anywhere lock out every user for fifteen minutes:
 TRUSTED_PROXY_COUNT = 1
 ```
 
+With the TLS configuration below, NGINX sends `Strict-Transport-Security`, and MCRITweb (from 1.8.0)
+would send it too. Keep it to NGINX's by adding `STRICT_TRANSPORT_SECURITY = None` to the same file.
+
 `1` is the count for this deployment as shipped - the NGINX in `docker-compose.yml` and nothing
 else. Add one for each further proxy in front of it. Counting matters in both directions: too low
 meters every user together, too high lets a caller pick their own throttle key by sending the header
