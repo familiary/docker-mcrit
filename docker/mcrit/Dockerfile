@@ -26,7 +26,11 @@ RUN git clone --depth 1 -b "${MCRIT_BRANCH}" --single-branch https://github.com/
 # /opt/mcrit/mcrit/config/ and that has to be the config the running package reads.
 # pytest is the "dev" extra's only part this image needs: /entry_test.sh runs the unit
 # tests, and a non-root runtime user cannot install it at startup.
-RUN --mount=type=cache,target=/root/.cache/pip pip install -e /opt/mcrit pytest
+# smda pinned to 4.11.0: smda >= 5.0.2 raises ESCAPER_DOWNWARD_COMPATIBILITY to 5.0.2 for an
+# ARM-only change, and MCRIT applies that one threshold to every architecture, so every sample
+# would count as having stale minhashes and pichashes although the escapers produce the same
+# output (familiary/mcrit#345). Lift the pin once MCRIT judges staleness per architecture.
+RUN --mount=type=cache,target=/root/.cache/pip pip install -e /opt/mcrit "smda==4.11.0" pytest
 
 # the configuration the installed MCRIT ships, kept before the entry scripts overwrite it so they
 # can report settings that this repository's config/ has not caught up with

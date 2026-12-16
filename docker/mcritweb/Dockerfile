@@ -21,9 +21,11 @@ RUN --mount=type=cache,target=/root/.cache/pip pip install -U setuptools
 RUN git clone --depth 1 -b "${MCRITWEB_BRANCH}" --single-branch https://github.com/familiary/mcritweb.git /opt/mcritweb \
   && git -C /opt/mcritweb rev-parse HEAD > /opt/mcritweb/.git-revision \
   && rm -rf /opt/mcritweb/.git
-# gunicorn is the WSGI server entry_web_prod.sh runs; MCRITweb's requirements.txt does not list it
+# gunicorn is the WSGI server entry_web_prod.sh runs; MCRITweb's requirements.txt does not list it.
+# smda is pinned as in the mcrit image (familiary/mcrit#345), so both carry the same version.
 RUN --mount=type=cache,target=/root/.cache/pip pip install \
   "mcrit==${MCRIT_TAG}" \
+  "smda==4.11.0" \
   -r /opt/mcritweb/requirements.txt \
   gunicorn
 
