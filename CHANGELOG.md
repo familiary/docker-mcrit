@@ -21,7 +21,7 @@ deployment that means saying plainly what an operator has to *do*, which is what
 
 ## [Unreleased]
 
-## [2026-12-16] - MCRIT 1.18.0, MCRITweb 1.8.0
+## [2026-12-17] - MCRIT 1.18.0, MCRITweb 1.8.0
 
 MCRIT 1.18.0, with MCRITweb unchanged at 1.8.0. A new stored data shape and nothing else:
 pichashes zero-padded to 16 hex digits, so the backend can sort and range-query them, and minhashes
