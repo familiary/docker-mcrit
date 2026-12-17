@@ -21,7 +21,40 @@ deployment that means saying plainly what an operator has to *do*, which is what
 
 ## [Unreleased]
 
-## [2026-12-16] - MCRIT 1.17.0, MCRITweb 1.8.0
+## [2026-12-17] - MCRIT 1.18.0, MCRITweb 1.8.0
+
+MCRIT 1.18.0, with MCRITweb unchanged at 1.8.0. A new stored data shape and nothing else:
+pichashes zero-padded to 16 hex digits, so the backend can sort and range-query them, and minhashes
+stored as BSON binary, half the bytes. A queue fix lets the migrations' idle-queue check pass a job
+an earlier release charged below zero attempts. Matching results are unchanged. The release notes
+are https://github.com/familiary/mcrit/releases/tag/v1.18.0, and the migration guide is
+https://github.com/familiary/mcrit/blob/v1.18.0/docs/migration-v1.18.0.md.
+
+### Upgrading
+
+- **Snapshot `storage/mongodb/` first.** Going back to MCRIT 1.17.0 after migrating needs the
+  reverse migrations (about 55 minutes of downtime on 11.76M functions) or that snapshot.
+- **The first start builds a `(_pichash, function_id)` index**, 85 s on that corpus, and every
+  server and worker process waits for it. MCRIT 1.18.0 serves the old shape correctly until the
+  migrations have run.
+- **Migrations.** With the server up, run them with `docker compose exec mcrit-server python -m ...`.
+  With it stopped, use a one-off container that assembles the deployment's configuration first:
+  `docker compose run --rm --no-deps --entrypoint sh mcrit-server -euc '. /entry_common.sh && cd /opt/mcrit && python -m ...'`.
+  1. `mcrit.migrations.migrate_minhash_binary --mode binary`, with everything up (18 min).
+  2. `docker compose stop mcrit-worker mcrit-server`, then `mcrit.migrations.migrate_pichash_padding
+     --mode pad` in a one-off container (about 30 min), then `docker compose start mcrit-server
+     mcrit-worker`.
+  3. `GET /rebuild_picblockhash_index` (5 min). Until it has run, unique-blocks requests are correct
+     but slow.
+  4. `migrate_pichash_padding --mode verify` and `migrate_minhash_binary --mode count`.
+- **smda stays at 4.11.0 in both images.** smda 5.0.2 and later raise their escaper compatibility
+  version for an ARM-only change, and MCRIT 1.18.0 applies that version to every architecture, so
+  every sample would count as having stale minhashes and pichashes although nothing changed for
+  Intel, aarch64, CIL or Dalvik (familiary/mcrit#345). The pin is lifted once MCRIT judges this per
+  architecture.
+- `config/` only changes `VERSION`; MCRIT 1.18.0 adds no settings.
+- MCRITweb 1.8.0's suite passes against the published MCRIT 1.18.0 wheel with smda
+  4.11.0 (3555 passed, 44 skipped).
 
 MCRITweb 1.8.0, with MCRIT unchanged at 1.17.0. Lighter pages (HTML compressed, page-specific
 scripts, cut-down Bootstrap, icon fonts and jQuery UI), control flow graphs laid out in a worker and
