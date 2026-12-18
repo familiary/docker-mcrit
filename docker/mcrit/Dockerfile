@@ -20,6 +20,8 @@ RUN --mount=type=cache,target=/root/.cache/pip pip install -U setuptools
 RUN git clone --depth 1 -b "${MCRIT_BRANCH}" --single-branch https://github.com/familiary/mcrit.git /opt/mcrit \
   && git -C /opt/mcrit rev-parse HEAD > /opt/mcrit/.git-revision \
   && rm -rf /opt/mcrit/.git
+# waitress opens an IPv6 socket for "*", which fails with errno 97 where IPv6 is off, so bind IPv4 explicitly
+RUN sed -i 's/listen="\*:8000"/listen="0.0.0.0:8000"/' /opt/mcrit/mcrit/__main__.py && grep -n "0.0.0.0:8000" /opt/mcrit/mcrit/__main__.py
 # MCRIT >= 1.8.0 declares its dependencies in pyproject.toml, so a single editable
 # install pulls them in - there is no requirements.txt to read anymore.
 # Editable, because the entry scripts assemble the deployment's configuration into
